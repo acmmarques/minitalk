@@ -14,8 +14,9 @@
 
 t_s_data	g_s_data;
 
-static void	signal_handler(int signal)
+static void	signal_handler(int signal, siginfo_t *info, void *context)
 {
+	(void)context;
 	if (signal == SIGUSR1)
 		g_s_data.c |= (1 << (7 - g_s_data.bit_index));
 	g_s_data.bit_index++;
@@ -31,12 +32,12 @@ static void	signal_handler(int signal)
 		else if (g_s_data.c == '\0')
 		{
 			write(1, g_s_data.buffer, g_s_data.buffer_index - 1);
-			write(1, "\n", 1);
 			g_s_data.buffer_index = 0;
 		}
 		g_s_data.bit_index = 0;
 		g_s_data.c = 0;
 	}
+	kill(info->si_pid, SIGUSR1);
 }
 
 static void	print_s_data_pid(void)
@@ -59,8 +60,8 @@ static void	setup_action(void)
 {
 	struct sigaction	sa;
 
-	sa.sa_handler = signal_handler;
-	sa.sa_flags = 0;
+	sa.sa_sigaction = signal_handler;
+	sa.sa_flags = SA_SIGINFO;
 	sigemptyset(&sa.sa_mask);
 	sigaction(SIGUSR1, &sa, NULL);
 	sigaction(SIGUSR2, &sa, NULL);

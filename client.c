@@ -12,6 +12,8 @@
 
 #include "minitalk.h"
 
+int	g_server_sig = 0;
+
 static void	ft_send_char(pid_t pid, char c)
 {
 	int	bit_index;
@@ -19,13 +21,31 @@ static void	ft_send_char(pid_t pid, char c)
 	bit_index = 7;
 	while (bit_index >= 0)
 	{
+		g_server_sig = 0;
 		if ((c >> bit_index) & 1)
 			kill(pid, SIGUSR1);
 		else
 			kill(pid, SIGUSR2);
-		usleep(1000);
 		bit_index--;
+		while (!g_server_sig)
+			usleep(10);
 	}
+}
+
+static void	signal_handler(int sig)
+{
+	if (sig == SIGUSR1)
+		g_server_sig = 1;
+}
+
+static void	setup_action(void)
+{
+	struct sigaction	sa;
+
+	sa.sa_handler = signal_handler;
+	sa.sa_flags = 0;
+	sigemptyset(&sa.sa_mask);
+	sigaction(SIGUSR1, &sa, NULL);
 }
 
 static void	ft_send_signal(pid_t pid, char *client_msg)
@@ -51,13 +71,14 @@ int	main(int argc, char *argv[])
 		write(2, "Wrong number of arguments\n", 26);
 		return (1);
 	}
-	client_msg = argv[2];
 	server_pid = ft_atoi(argv[1]);
 	if (server_pid <= 0 || kill(server_pid, 0) == -1)
 	{
 		write(2, "Invalid PID\n", 12);
 		return (1);
 	}
+	setup_action();
+	client_msg = argv[2];
 	ft_send_signal(server_pid, client_msg);
 	return (0);
 }
