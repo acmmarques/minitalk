@@ -10,40 +10,70 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-#include <stdio.h>
-#include <unistd.h>
-#include <signal.h>
+#include "minitalk.h"
 
-void	signal_handler(int signal)
+t_s_data	g_s_data;
+
+static void	signal_handler(int signal)
 {
-	static char	current_char = 0;
-	static int	bit_index = 0;
-
 	if (signal == SIGUSR1)
-		current_char |= (1 << bit_index);
-	bit_index++;
-	if (bit_index == 8)
+		g_s_data.c |= (1 << (7 - g_s_data.bit_index));
+	g_s_data.bit_index++;
+	if (g_s_data.bit_index == 8)
 	{
-		write(1, &current_char, 1);
-		bit_index = 0;
-		current_char = 0;
+		g_s_data.buffer[g_s_data.buffer_index] = g_s_data.c;
+		g_s_data.buffer_index++;
+		if (g_s_data.buffer_index == BUF_SIZE)
+		{
+			write(1, g_s_data.buffer, BUF_SIZE);
+			g_s_data.buffer_index = 0;
+		}
+		else if (g_s_data.c == '\0')
+		{
+			write(1, g_s_data.buffer, g_s_data.buffer_index - 1);
+			write(1, "\n", 1);
+			g_s_data.buffer_index = 0;
+		}
+		g_s_data.bit_index = 0;
+		g_s_data.c = 0;
 	}
 }
 
-void	print_server_id(void)
+static void	print_s_data_pid(void)
 {
-	printf("Server PID: %i\n", getpid());
+	char	*pid_str;
+
+	pid_str = ft_itoa(getpid());
+	if (!pid_str)
+	{
+		write(2, "Error: Malloc failed\n", 21);
+		exit(1);
+	}
+	write(1, "Server PID: ", 12);
+	write(1, pid_str, ft_strlen(pid_str));
+	write(1, "\n", 1);
+	free(pid_str);
+}
+
+static void	setup_action(void)
+{
+	struct sigaction	sa;
+
+	sa.sa_handler = signal_handler;
+	sa.sa_flags = 0;
+	sigemptyset(&sa.sa_mask);
+	sigaction(SIGUSR1, &sa, NULL);
+	sigaction(SIGUSR2, &sa, NULL);
 }
 
 int	main(void)
 {
-	struct sigaction	ssa;
-
-	print_server_id();
-	ssa.sa_handler = signal_handler;
-	sigemptyset(&ssa.sa_mask);
-	sigaction(SIGUSR1, &ssa, NULL);
-	sigaction(SIGUSR2, &ssa, NULL);
+	g_s_data.bit_index = 0;
+	g_s_data.c = 0;
+	g_s_data.buffer_index = 0;
+	ft_bzero(g_s_data.buffer, BUF_SIZE);
+	print_s_data_pid();
+	setup_action();
 	while (1)
 		pause();
 	return (0);

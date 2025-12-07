@@ -10,47 +10,38 @@
 #                                                                              #
 # **************************************************************************** #
 
-CLIENT_NAME=client
-SERVER_NAME=server
+CLIENT_NAME = client
+SERVER_NAME = server
 
-CLIENT_SRC=client.c 
-SERVER_SRC=server.c
+CLIENT_SRC = client.c
+SERVER_SRC = server.c
+UTILS_SRCS = ft_bzero.c ft_itoa.c ft_atoi.c ft_strlen.c
 
-CLIENT_OBJ=client.o
-SERVER_OBJ=server.o
+CLIENT_OBJ = $(CLIENT_SRC:.c=.o)
+SERVER_OBJ = $(SERVER_SRC:.c=.o)
+UTILS_OBJS = $(UTILS_SRCS:.c=.o)
 
-CC=cc
-CFLAGS=-Wall -Wextra -Werror
-RM=rm -f
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+RM = rm -f
 
 all: $(CLIENT_NAME) $(SERVER_NAME)
 
-$(CLIENT_OBJ): $(CLIENT_SRC)
-	@echo "Compiling $<..."
+%.o: %.c
 	$(CC) $(CFLAGS) -c $< -o $@
 
-$(SERVER_OBJ): $(SERVER_SRC)
-	@echo "Compiling $<..."
-	$(CC) $(CFLAGS) -c $< -o $@
+$(CLIENT_NAME): $(CLIENT_OBJ) $(UTILS_OBJS)
+	$(CC) $(CFLAGS) $(CLIENT_OBJ) $(UTILS_OBJS) -o $(CLIENT_NAME)
 
-$(CLIENT_NAME): client.o
-	@echo "Linking $(CLIENT_NAME)..."
-	$(CC) $(CLIENT_OBJ) -o $(CLIENT_NAME)
-
-$(SERVER_NAME): server.o
-	@echo "Linking $(SERVER_NAME)..."
-	$(CC) $(SERVER_OBJ) -o $(SERVER_NAME)
+$(SERVER_NAME): $(SERVER_OBJ) $(UTILS_OBJS)
+	$(CC) $(CFLAGS) $(SERVER_OBJ) $(UTILS_OBJS) -o $(SERVER_NAME)
 
 clean:
-	@echo "Removing objects..."
-	@$(RM) $(CLIENT_OBJ) $(SERVER_OBJ)
+	$(RM) $(CLIENT_OBJ) $(SERVER_OBJ) $(UTILS_OBJS)
 
 fclean: clean
-	@echo "Removing executables..."
-	@$(RM) $(CLIENT_NAME)
-	@$(RM) $(SERVER_NAME)
+	$(RM) $(CLIENT_NAME) $(SERVER_NAME)
 
-re: fclen all
+re: fclean all
 
 .PHONY: all clean fclean re
-
